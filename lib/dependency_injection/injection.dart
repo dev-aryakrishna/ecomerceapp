@@ -1,6 +1,12 @@
 import 'package:get_it/get_it.dart';
+import 'package:dio/dio.dart';
+import 'package:ecomerceapp/core/network/dio_client.dart';
+import 'package:ecomerceapp/core/themes/theme_service.dart';
+import 'package:ecomerceapp/core/localization/localization_service.dart';
+import 'package:ecomerceapp/core/utils/notification_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import 'package:ecomerceapp/features/auth/data/datasources/auth_remote_datasource.dart';
 import 'package:ecomerceapp/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:ecomerceapp/features/auth/domain/repositories/auth_repository.dart';
@@ -12,8 +18,7 @@ import 'package:ecomerceapp/features/auth/domain/usecases/get_current_user_useca
 import 'package:ecomerceapp/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:ecomerceapp/features/auth/presentation/bloc/login/login_bloc.dart';
 import 'package:ecomerceapp/features/auth/presentation/bloc/signup/signup_bloc.dart';
-import 'package:dio/dio.dart';
-import 'package:ecomerceapp/core/network/dio_client.dart';
+
 import 'package:ecomerceapp/features/products/data/datasource/product_remote_datasource.dart';
 import 'package:ecomerceapp/features/products/data/repositories/product_repository_impl.dart';
 import 'package:ecomerceapp/features/products/domain/repositories/product_repository.dart';
@@ -25,10 +30,16 @@ import 'package:ecomerceapp/features/products/domain/usecases/get_product_detail
 import 'package:ecomerceapp/features/products/presentation/bloc/products/products_bloc.dart';
 import 'package:ecomerceapp/features/products/presentation/bloc/categories/categories_bloc.dart';
 import 'package:ecomerceapp/features/products/presentation/bloc/product_detail/product_detail_bloc.dart';
-import 'package:ecomerceapp/core/utils/notification_service.dart';
-import 'package:ecomerceapp/core/localization/localization_service.dart'; 
-import 'package:ecomerceapp/core/themes/theme_service.dart';
 
+import 'package:ecomerceapp/features/cart/data/datasource/cart_local_data_source.dart';
+import 'package:ecomerceapp/features/cart/data/repositories/cart_repository_impl.dart';
+import 'package:ecomerceapp/features/cart/domain/repositories/cart_repository.dart';
+import 'package:ecomerceapp/features/cart/domain/usecases/add_to_cart_usecase.dart';
+import 'package:ecomerceapp/features/cart/domain/usecases/clear_cart_usecase.dart';
+import 'package:ecomerceapp/features/cart/domain/usecases/get_cart_items_usecase.dart';
+import 'package:ecomerceapp/features/cart/domain/usecases/remove_from_cart_usecase.dart';
+import 'package:ecomerceapp/features/cart/domain/usecases/update_quantity_usecase.dart';
+import 'package:ecomerceapp/features/cart/presentation/bloc/cart_bloc.dart';
 
 final sl = GetIt.instance;
 
@@ -41,16 +52,20 @@ Future<void> configureDependencies() async {
   sl.registerLazySingleton<AuthRemoteDataSource>(
     () => AuthRemoteDataSourceImpl(sl<SupabaseClient>()),
   );
+
+  //Authentication
   sl.registerLazySingleton<AuthRepository>(
     () => AuthRepositoryImpl(sl<AuthRemoteDataSource>()),
   );
 
+  //Authusecases
   sl.registerLazySingleton(() => LoginUsecase(sl<AuthRepository>()));
   sl.registerLazySingleton(() => SignupUsecase(sl<AuthRepository>()));
   sl.registerLazySingleton(() => LogoutUsecase(sl<AuthRepository>()));
   sl.registerLazySingleton(() => IsLoggedInUsecase(sl<AuthRepository>()));
   sl.registerLazySingleton(() => GetCurrentUserUsecase(sl<AuthRepository>()));
 
+  //Authblocs
   sl.registerFactory<LoginBloc>(
     () => LoginBloc(loginUseCase: sl<LoginUsecase>()),
   );
@@ -65,10 +80,11 @@ Future<void> configureDependencies() async {
     ),
   );
 
-  
+  //Dio
   sl.registerLazySingleton<DioClient>(() => DioClient());
   sl.registerLazySingleton<Dio>(() => sl<DioClient>().dio);
 
+  //products
   sl.registerLazySingleton<ProductRemoteDatasource>(
     () => ProductRemoteDatasourceImpl(sl<Dio>()),
   );
@@ -76,12 +92,27 @@ Future<void> configureDependencies() async {
     () => ProductRepositoryImpl(sl<ProductRemoteDatasource>()),
   );
 
+  //productsusecases
   sl.registerLazySingleton(() => GetProductUsecase(sl<ProductRepository>()));
   sl.registerLazySingleton(() => SearchProductUsecase(sl<ProductRepository>()));
   sl.registerLazySingleton(() => GetCategoriesUsecase(sl<ProductRepository>()));
-  sl.registerLazySingleton(() => GetProductsByCategoriesUsecase(sl<ProductRepository>()));
-  sl.registerLazySingleton(() => GetProductDetailUsecase(sl<ProductRepository>()));
+  sl.registerLazySingleton(
+    () => GetProductsByCategoriesUsecase(sl<ProductRepository>()),
+  );
+  sl.registerLazySingleton(
+    () => GetProductDetailUsecase(sl<ProductRepository>()),
+  );
 
+  //cartblocs
+  sl.registerFactory<CartBloc>(() => CartBloc(
+    addToCartUseCase:sl<AddToCartUseCase>(),
+    removeFromCartUseCase:sl<RemoveFromCartUseCase>(),
+    updateQuantityUseCase:sl<UpdateQuantityUseCase>(),
+    clearCartUseCase:sl<ClearCartUseCase>(),
+    getCartItemsUseCase:sl<GetCartItemsUseCase>(),
+  ));
+
+  //productsblocs
   sl.registerFactory<ProductsBloc>(
     () => ProductsBloc(
       getProductsUsecase: sl<GetProductUsecase>(),
@@ -98,11 +129,29 @@ Future<void> configureDependencies() async {
     ),
   );
 
+  //cart
+  sl.registerFactory<CartLocalDataSource>(() => CartLocalDataSourceImpl());
+
+  sl.registerFactory<CartRepository>(
+    () => CartRepositoryImpl(cartLocalDataSource: sl<CartLocalDataSource>()),
+  );
+
+  //cartusecases
+  sl.registerFactory(() => GetCartItemsUseCase(cartRepository: sl<CartRepository>()));
+  sl.registerFactory(() => AddToCartUseCase(cartRepository: sl<CartRepository>()));
+  sl.registerFactory(() => RemoveFromCartUseCase(cartRepository: sl<CartRepository>()));
+  sl.registerFactory(() => UpdateQuantityUseCase(cartRepository: sl<CartRepository>()));
+  sl.registerFactory(() => ClearCartUseCase(cartRepository: sl<CartRepository>()));
+  
+
+  //notification , localization & theme services
   sl.registerLazySingleton<NotificationService>(() => NotificationService());
 
-sl.registerLazySingleton<LocalizationService>(
-  () => LocalizationService(sl<SharedPreferences>()),
-);
+  sl.registerLazySingleton<LocalizationService>(
+    () => LocalizationService(sl<SharedPreferences>()),
+  );
 
-sl.registerLazySingleton<ThemeService>(() => ThemeService(sl<SharedPreferences>()));
+  sl.registerLazySingleton<ThemeService>(
+    () => ThemeService(sl<SharedPreferences>()),
+  );
 }

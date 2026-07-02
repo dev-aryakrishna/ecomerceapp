@@ -1,1 +1,93 @@
-import '';
+import 'package:sqflite/sqflite.dart';
+import 'package:path/path.dart';
+import 'package:ecomerceapp/core/constants/app_constants.dart';
+import 'package:ecomerceapp/features/cart/data/models/cart_item_model.dart';
+
+abstract class CartLocalDataSource {
+
+  Future<List<CartItemModel>> getCartItems();
+  Future<void> addToCart(CartItemModel item);
+  Future<void> removeFromCart(int productId);
+  Future<void> updateQuantity(int productId, int quantity);
+  Future<void> clearCart();
+
+}
+
+class CartLocalDataSourceImpl implements CartLocalDataSource {
+  static Database? _database;
+
+  Future<Database> get database async {
+    if (_database != null) return _database!;
+    _database = await _initDatabase();
+    return _database!;
+  }
+
+  Future<Database> _initDatabase() async {
+    final dbPath = await getDatabasesPath();
+    final path = join(dbPath, AppConstants.dbName);
+
+    return await openDatabase(
+      path,
+      version: 1,
+      onCreate: (db, version) async {
+        await db.execute('''
+          CREATE TABLE ${AppConstants.dbName} (
+            productId INTEGER PRIMARY KEY,
+            productName TEXT,
+            price REAL,
+            quantity INTEGER,
+            productImage TEXT
+          )
+        ''');
+      },
+    );
+  }
+
+
+  @override
+  Future<List<CartItemModel>> getCartItems() async {
+    final db = await database;
+    final List<Map<String, dynamic>> maps = await db.query(AppConstants.dbName);
+    return List.generate(maps.length, (i) {
+      return CartItemModel.fromJson(maps[i]);
+    });
+  }
+
+
+  @override
+  Future<void> addToCart(CartItemModel item) async {
+    final db = await database;
+    await db.insert(
+      AppConstants.dbName,
+      item.tomap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  @override
+  Future<void> removeFromCart(int productId) async {
+    final db = await database;
+    await db.delete(
+      AppConstants.dbName,
+      where: 'productId = ?',
+      whereArgs: [productId],
+    );
+  }
+
+  @override
+  Future<void> updateQuantity(int productId, int quantity) async {
+    final db = await database;
+    await db.update(
+      AppConstants.dbName,
+      {'quantity': quantity},
+      where: 'productId = ?',
+      whereArgs: [productId],
+    );
+  }
+
+  @override
+  Future<void> clearCart() async {
+    final db = await database;
+    await db.delete(AppConstants.dbName);
+  }
+}

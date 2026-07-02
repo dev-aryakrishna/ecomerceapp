@@ -18,7 +18,9 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    context.read<AuthBloc>().add(CheckSessionRequested());
+    Future.delayed(const Duration(seconds:3), (){
+      context.read<AuthBloc>().add(CheckSessionRequested());
+    });
   }
 
   @override
