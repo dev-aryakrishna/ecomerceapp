@@ -8,6 +8,8 @@ import 'package:ecomerceapp/features/products/presentation/screens/category_list
 import 'package:ecomerceapp/features/products/presentation/screens/category_product_screen.dart';
 import 'package:ecomerceapp/features/products/presentation/screens/product_detail_screen.dart';
 import 'package:ecomerceapp/features/home/presentation/screen/main_screen.dart';
+import 'package:ecomerceapp/features/cart/presentation/screen/cart_screen.dart';
+
 import 'route_names.dart';
 
 final appRouter = GoRouter(
@@ -52,9 +54,8 @@ final appRouter = GoRouter(
         ),
         GoRoute(
           path: RouteNames.cart,
-          builder: (context, state) =>
-              const Scaffold(body: Center(child: Text('Cart - Coming Soon'))),
-        ),
+          builder: (context, state) => const CartScreen(),
+      ),
         GoRoute(
           path: RouteNames.orders,
           builder: (context, state) =>

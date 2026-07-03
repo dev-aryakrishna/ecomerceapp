@@ -7,8 +7,10 @@ import 'package:ecomerceapp/core/localization/localization_service.dart';
 import 'package:ecomerceapp/core/themes/app_theme.dart';
 import 'package:ecomerceapp/core/themes/theme_service.dart';
 import 'package:ecomerceapp/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:ecomerceapp/features/cart/presentation/bloc/cart_bloc.dart';
 import 'package:ecomerceapp/l10n/app_localizations.dart';
 import 'package:ecomerceapp/router/app_router.dart';
+
 class App extends StatelessWidget {
   const App({super.key});
 
@@ -18,6 +20,7 @@ class App extends StatelessWidget {
       providers: [
         BlocProvider(create: (_) => sl<AuthBloc>()),
         BlocProvider(create: (_) => sl<ConnectivityCubit>()),
+        BlocProvider(create: (_) => sl<CartBloc>()),
       ],
       child: ListenableBuilder(
         listenable: Listenable.merge([

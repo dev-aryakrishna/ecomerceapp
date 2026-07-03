@@ -103,15 +103,7 @@ Future<void> configureDependencies() async {
     () => GetProductDetailUsecase(sl<ProductRepository>()),
   );
 
-  //cartblocs
-  sl.registerFactory<CartBloc>(() => CartBloc(
-    addToCartUseCase:sl<AddToCartUseCase>(),
-    removeFromCartUseCase:sl<RemoveFromCartUseCase>(),
-    updateQuantityUseCase:sl<UpdateQuantityUseCase>(),
-    clearCartUseCase:sl<ClearCartUseCase>(),
-    getCartItemsUseCase:sl<GetCartItemsUseCase>(),
-  ));
-
+  
   //productsblocs
   sl.registerFactory<ProductsBloc>(
     () => ProductsBloc(
@@ -129,19 +121,29 @@ Future<void> configureDependencies() async {
     ),
   );
 
-  //cart
-  sl.registerFactory<CartLocalDataSource>(() => CartLocalDataSourceImpl());
-
-  sl.registerFactory<CartRepository>(
+  // Cart datasource & repository
+  sl.registerLazySingleton<CartLocalDataSource>(
+    () => CartLocalDataSourceImpl(),
+  );
+  sl.registerLazySingleton<CartRepository>(
     () => CartRepositoryImpl(cartLocalDataSource: sl<CartLocalDataSource>()),
   );
 
-  //cartusecases
-  sl.registerFactory(() => GetCartItemsUseCase(cartRepository: sl<CartRepository>()));
-  sl.registerFactory(() => AddToCartUseCase(cartRepository: sl<CartRepository>()));
-  sl.registerFactory(() => RemoveFromCartUseCase(cartRepository: sl<CartRepository>()));
-  sl.registerFactory(() => UpdateQuantityUseCase(cartRepository: sl<CartRepository>()));
-  sl.registerFactory(() => ClearCartUseCase(cartRepository: sl<CartRepository>()));
+  // Cart usecases
+  sl.registerLazySingleton(() => GetCartItemsUseCase(cartRepository: sl<CartRepository>()));
+  sl.registerLazySingleton(() => AddToCartUseCase(cartRepository: sl<CartRepository>()));
+  sl.registerLazySingleton(() => RemoveFromCartUseCase(cartRepository: sl<CartRepository>()));
+  sl.registerLazySingleton(() => UpdateQuantityUseCase(cartRepository: sl<CartRepository>()));
+  sl.registerLazySingleton(() => ClearCartUseCase(cartRepository: sl<CartRepository>()));
+
+  // Cart bloc
+  sl.registerFactory<CartBloc>(() => CartBloc(
+    getCartItemsUseCase: sl<GetCartItemsUseCase>(),
+    addToCartUseCase: sl<AddToCartUseCase>(),
+    removeFromCartUseCase: sl<RemoveFromCartUseCase>(),
+    updateQuantityUseCase: sl<UpdateQuantityUseCase>(),
+    clearCartUseCase: sl<ClearCartUseCase>(),
+  ));
   
 
   //notification , localization & theme services

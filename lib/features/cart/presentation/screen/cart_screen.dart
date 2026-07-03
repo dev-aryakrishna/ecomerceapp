@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:ecomerceapp/dependency_injection/injection.dart';
 import 'package:ecomerceapp/features/cart/presentation/bloc/cart_bloc.dart';
 import 'package:ecomerceapp/features/cart/presentation/bloc/cart_event.dart';
@@ -13,37 +13,113 @@ class CartScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => sl<CartBloc>(),
+      create: (_) => sl<CartBloc>()..add(LoadCartRequested()),
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Cart'),
-        ),
+        appBar: AppBar(title: const Text('Cart')),
         body: BlocBuilder<CartBloc, CartState>(
           builder: (context, state) {
             if (state is CartLoading) {
               return const Center(child: CircularProgressIndicator());
-            }
-            if (state is CartLoaded) {
-              return ListView.builder(
-                itemCount: state.item.length,
-                itemBuilder: (context, index) {
-                  final item = state.item[index];
-                  return ListTile(
-                    title: Text(item.productName),
-                    subtitle: Text('\$${item.price.toStringAsFixed(2)}'),
-                    trailing: Text('Qty: ${item.quantity}'),
-                  );
-                },
+            } else if (state is CartEmpty) {
+              return const Center(child: Text('Your cart is empty'));
+            } else if (state is CartLoaded) {
+              return Column(
+                children: [
+                  Expanded(
+                    child: ListView.builder(
+                      itemCount: state.item.length,
+                      itemBuilder: (context, index) {
+                        final item = state.item[index];
+                        return ListTile(
+                          leading: Image.network(
+                            item.productImage,
+                            width: 50,
+                            height: 50,
+                            fit: BoxFit.cover,
+                          ),
+                          title: Text(item.productName),
+                          subtitle: Text('\$${item.price}'),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                icon: const Icon(Icons.remove),
+                                onPressed: () {
+                                  if (item.quantity > 1) {
+                                    context.read<CartBloc>().add(
+                                          UpdateQuantityRequested(
+                                            item.productId,
+                                            item.quantity - 1,
+                                          ),
+                                        );
+                                  } else {
+                                    context.read<CartBloc>().add(
+                                          RemoveFromCartRequested(
+                                            item.productId,
+                                          ),
+                                        );
+                                  }
+                                },
+                              ),
+                              Text('${item.quantity}'),
+                              IconButton(
+                                icon: const Icon(Icons.add),
+                                onPressed: () {
+                                  context.read<CartBloc>().add(
+                                        UpdateQuantityRequested(
+                                          item.productId,
+                                          item.quantity + 1,
+                                        ),
+                                      );
+                                },
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              'Total:',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            Text(
+                              '\$${state.totalPrice.toStringAsFixed(2)}',
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.purple,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        ElevatedButton(
+                          onPressed: () => context.go(RouteNames.checkout),
+                          child: const Text('Proceed to Checkout'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               );
+            } else if (state is CartError) {
+              return Center(child: Text(state.message));
             }
-            return const Center(child: Text('Error loading cart'));
+            return const SizedBox();
           },
         ),
       ),
     );
   }
 }
-
-
-
-

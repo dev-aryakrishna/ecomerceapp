@@ -31,7 +31,7 @@ class CartLocalDataSourceImpl implements CartLocalDataSource {
       version: 1,
       onCreate: (db, version) async {
         await db.execute('''
-          CREATE TABLE ${AppConstants.dbName} (
+          CREATE TABLE ${AppConstants.cartTable} (
             productId INTEGER PRIMARY KEY,
             productName TEXT,
             price REAL,
@@ -47,7 +47,7 @@ class CartLocalDataSourceImpl implements CartLocalDataSource {
   @override
   Future<List<CartItemModel>> getCartItems() async {
     final db = await database;
-    final List<Map<String, dynamic>> maps = await db.query(AppConstants.dbName);
+    final List<Map<String, dynamic>> maps = await db.query(AppConstants.cartTable);
     return List.generate(maps.length, (i) {
       return CartItemModel.fromJson(maps[i]);
     });
@@ -58,7 +58,7 @@ class CartLocalDataSourceImpl implements CartLocalDataSource {
   Future<void> addToCart(CartItemModel item) async {
     final db = await database;
     await db.insert(
-      AppConstants.dbName,
+      AppConstants.cartTable,
       item.tomap(),
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
@@ -68,7 +68,7 @@ class CartLocalDataSourceImpl implements CartLocalDataSource {
   Future<void> removeFromCart(int productId) async {
     final db = await database;
     await db.delete(
-      AppConstants.dbName,
+      AppConstants.cartTable,
       where: 'productId = ?',
       whereArgs: [productId],
     );
@@ -78,7 +78,7 @@ class CartLocalDataSourceImpl implements CartLocalDataSource {
   Future<void> updateQuantity(int productId, int quantity) async {
     final db = await database;
     await db.update(
-      AppConstants.dbName,
+      AppConstants.cartTable,
       {'quantity': quantity},
       where: 'productId = ?',
       whereArgs: [productId],
@@ -88,6 +88,6 @@ class CartLocalDataSourceImpl implements CartLocalDataSource {
   @override
   Future<void> clearCart() async {
     final db = await database;
-    await db.delete(AppConstants.dbName);
+    await db.delete(AppConstants.cartTable);
   }
 }
