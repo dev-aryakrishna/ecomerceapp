@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ecomerceapp/dependency_injection/injection.dart';
+import 'package:go_router/go_router.dart';
+import 'package:ecomerceapp/router/route_names.dart';
 import'package:ecomerceapp/features/products/presentation/bloc/products/products_bloc.dart';
 import'package:ecomerceapp/features/products/presentation/bloc/products/products_event.dart';
 import'package:ecomerceapp/features/products/presentation/bloc/products/products_state.dart';
@@ -27,12 +29,22 @@ class CategoryProductScreen extends StatelessWidget{
                 itemBuilder: (context, index) {
                   final product = state.products[index];
                   return ListTile(
-                    title: Text(product.title),
-                    subtitle: Text('\$${product.price}'),
-                    onTap: () {
-                      // Handle product selection
-                    },
-                  );
+                    leading: Image.network(
+                    product.thumbnail,
+                    width: 50,
+                    height: 50,
+                    fit: BoxFit.cover,
+                  ),
+                  title: Text(product.title),
+                  subtitle: Text('\$${product.price}'),
+                  trailing: Text(' ${product.rating}'),
+                  onTap: () {
+                  context.push(
+                  RouteNames.productDetail,
+                  extra: product.id,
+                );
+              },
+            );
                 },
               );
             } else if (state is ProductsError) {

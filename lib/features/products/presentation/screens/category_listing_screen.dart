@@ -5,6 +5,7 @@ import 'package:ecomerceapp/features/products/presentation/bloc/categories/categ
 import 'package:ecomerceapp/features/products/presentation/bloc/categories/categories_event.dart';
 import 'package:ecomerceapp/features/products/presentation/bloc/categories/categories_state.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ecomerceapp/router/route_names.dart';
 
 
 class CategoryListingScreen extends StatelessWidget {
@@ -27,8 +28,11 @@ class CategoryListingScreen extends StatelessWidget {
                   final category = state.categories[index];
                   return ListTile(
                     title: Text(category),
-                    onTap: () {
-                      // Handle category selection
+                   onTap: () {
+                    context.push(
+                      RouteNames.categoryProducts,
+                        extra: category,
+                      );
                     },
                   );
                 },

@@ -47,7 +47,37 @@ class StoreListingScreen extends StatelessWidget {
                 ),
               );
             } else if (state is ProductsError) {
-              return Center(child: Text(state.message));
+              return Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.wifi_off, size: 60, color: Colors.grey),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'No internet connection',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Please check your connection and try again',
+                      style: TextStyle(color: Colors.grey),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 24),
+                    ElevatedButton(
+                      onPressed: () {
+                        context
+                            .read<ProductsBloc>()
+                            .add(FetchProductsRequested());
+                      },
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              );
             } else if (state is ProductsEmpty) {
               return const Center(child: Text('No products found'));
             }

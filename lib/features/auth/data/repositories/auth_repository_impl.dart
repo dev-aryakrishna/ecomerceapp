@@ -2,6 +2,8 @@ import 'package:ecomerceapp/features/auth/domain/entities/user_entity.dart';
 import 'package:ecomerceapp/features/auth/domain/repositories/auth_repository.dart';
 import 'package:ecomerceapp/features/auth/data/datasources/auth_remote_datasource.dart';
 import 'package:ecomerceapp/features/auth/data/models/user_model.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 
 
 class AuthRepositoryImpl implements AuthRepository {
@@ -29,6 +31,17 @@ class AuthRepositoryImpl implements AuthRepository {
       phoneNumber: phoneNumber,
       email: email,
       password: password,
+    );
+  }
+
+  @override
+  Future<void> updateProfile({
+  required String fullName,
+  required String email,
+  }) async {
+    await remoteDataSource.updateProfile(
+    fullName: fullName,
+    email: email,
     );
   }
 

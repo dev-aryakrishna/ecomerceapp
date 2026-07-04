@@ -18,6 +18,8 @@ import 'package:ecomerceapp/features/auth/domain/usecases/get_current_user_useca
 import 'package:ecomerceapp/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:ecomerceapp/features/auth/presentation/bloc/login/login_bloc.dart';
 import 'package:ecomerceapp/features/auth/presentation/bloc/signup/signup_bloc.dart';
+import 'package:ecomerceapp/features/auth/domain/usecases/update_profile_usecase.dart';
+
 
 import 'package:ecomerceapp/features/products/data/datasource/product_remote_datasource.dart';
 import 'package:ecomerceapp/features/products/data/repositories/product_repository_impl.dart';
@@ -40,6 +42,17 @@ import 'package:ecomerceapp/features/cart/domain/usecases/get_cart_items_usecase
 import 'package:ecomerceapp/features/cart/domain/usecases/remove_from_cart_usecase.dart';
 import 'package:ecomerceapp/features/cart/domain/usecases/update_quantity_usecase.dart';
 import 'package:ecomerceapp/features/cart/presentation/bloc/cart_bloc.dart';
+
+import 'package:ecomerceapp/features/orders/data/datasources/orders_local_datasource.dart';
+import 'package:ecomerceapp/features/orders/data/repositories/order_repository_impl.dart';
+import 'package:ecomerceapp/features/orders/domain/repositories/order_repository.dart';
+import 'package:ecomerceapp/features/orders/domain/usecases/create_order_usecase.dart';
+import 'package:ecomerceapp/features/orders/domain/usecases/get_orders_usecase.dart';
+import 'package:ecomerceapp/features/orders/presentation/bloc/orders_bloc.dart';
+
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:ecomerceapp/core/connectivity/connectivity_cubit.dart';
+import 'package:ecomerceapp/core/services/connectivity_service.dart';
 
 final sl = GetIt.instance;
 
@@ -64,6 +77,8 @@ Future<void> configureDependencies() async {
   sl.registerLazySingleton(() => LogoutUsecase(sl<AuthRepository>()));
   sl.registerLazySingleton(() => IsLoggedInUsecase(sl<AuthRepository>()));
   sl.registerLazySingleton(() => GetCurrentUserUsecase(sl<AuthRepository>()));
+  sl.registerLazySingleton(() => UpdateProfileUsecase(sl<AuthRepository>()));
+
 
   //Authblocs
   sl.registerFactory<LoginBloc>(
@@ -155,5 +170,30 @@ Future<void> configureDependencies() async {
 
   sl.registerLazySingleton<ThemeService>(
     () => ThemeService(sl<SharedPreferences>()),
+  );
+
+  // Orders
+  sl.registerLazySingleton<OrdersLocalDataSource>(
+    () => OrdersLocalDataSourceImpl(),
+  );
+  sl.registerLazySingleton<OrderRepository>(
+    () => OrderRepositoryImpl(sl<OrdersLocalDataSource>()),
+  );
+  sl.registerLazySingleton(() => CreateOrderUsecase(sl<OrderRepository>()));
+  sl.registerLazySingleton(() => GetOrdersUsecase(sl<OrderRepository>()));
+  sl.registerFactory<OrdersBloc>(
+    () => OrdersBloc(
+      createOrderUsecase: sl<CreateOrderUsecase>(),
+      getOrdersUsecase: sl<GetOrdersUsecase>(),
+    ),
+  );
+
+  // Connectivity
+  sl.registerLazySingleton<Connectivity>(() => Connectivity());
+  sl.registerLazySingleton<ConnectivityService>(
+    () => ConnectivityServiceImpl(sl<Connectivity>()),
+  );
+  sl.registerFactory<ConnectivityCubit>(
+    () => ConnectivityCubit(connectivityService: sl<ConnectivityService>()),
   );
 }

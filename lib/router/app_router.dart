@@ -10,8 +10,9 @@ import 'package:ecomerceapp/features/products/presentation/screens/category_prod
 import 'package:ecomerceapp/features/products/presentation/screens/product_detail_screen.dart';
 import 'package:ecomerceapp/features/home/presentation/screen/main_screen.dart';
 import 'package:ecomerceapp/features/cart/presentation/screen/cart_screen.dart';
+import 'package:ecomerceapp/features/cart/presentation/screen/checkout_screen.dart';
+import 'package:ecomerceapp/features/orders/presentation/screens/orders_screen.dart';
 import 'package:ecomerceapp/features/settings/presentation/screen/account_screen.dart';
-
 import 'route_names.dart';
 
 final appRouter = GoRouter(
@@ -43,6 +44,14 @@ final appRouter = GoRouter(
         return CategoryProductScreen(category: category);
       },
     ),
+    GoRoute(
+      path: RouteNames.settings,
+      builder: (context, state) => const SettingsScreen(),
+    ),
+    GoRoute(
+      path: RouteNames.checkout,
+      builder: (context, state) => const CheckoutScreen(),
+    ),
     ShellRoute(
       builder: (context, state, child) => MainScreen(child: child),
       routes: [
@@ -56,16 +65,11 @@ final appRouter = GoRouter(
         ),
         GoRoute(
           path: RouteNames.cart,
-          builder: (context, state) => const Scaffold(body: Center(child: Text('Cart - Coming Soon'))),
-      ),
-        GoRoute(
-          path: RouteNames.orders,
-          builder: (context, state) =>
-              const Scaffold(body: Center(child: Text('Orders - Coming Soon'))),
+          builder: (context, state) => const CartScreen(),
         ),
         GoRoute(
-          path: RouteNames.settings,
-          builder: (context, state) => const SettingsScreen()
+          path: RouteNames.orders,
+          builder: (context, state) => const OrdersScreen(),
         ),
         GoRoute(
           path: RouteNames.account,

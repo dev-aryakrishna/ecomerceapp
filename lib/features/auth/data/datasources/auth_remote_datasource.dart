@@ -2,6 +2,7 @@ import 'package:ecomerceapp/features/auth/data/models/user_model.dart';
 import 'package:ecomerceapp/features/auth/domain/entities/user_entity.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+
 abstract class AuthRemoteDataSource {
   Future<UserModel> login({required String email, required String password});
 
@@ -11,6 +12,11 @@ abstract class AuthRemoteDataSource {
     required String email,
     required String password,
   });
+
+  Future<void> updateProfile({
+  required String fullName,
+  required String email,
+});
 
   Future<void> logout();
 
@@ -58,6 +64,21 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
     return UserModel.fromSupabaseUser(response.user!);
   }
+
+
+
+@override
+Future<void> updateProfile({
+  required String fullName,
+  required String email,
+  }) async {
+  await supabase.auth.updateUser(
+    UserAttributes(
+      email: email,
+      data: {'full_name': fullName},
+    ),
+  );
+}
 
   @override
   Future<void> logout() async {

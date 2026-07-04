@@ -10,6 +10,7 @@ import 'package:ecomerceapp/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:ecomerceapp/features/cart/presentation/bloc/cart_bloc.dart';
 import 'package:ecomerceapp/l10n/app_localizations.dart';
 import 'package:ecomerceapp/router/app_router.dart';
+import 'package:ecomerceapp/core/widgets/connectivity_wrapper.dart';
 
 class App extends StatelessWidget {
   const App({super.key});
@@ -43,6 +44,11 @@ class App extends StatelessWidget {
               GlobalWidgetsLocalizations.delegate,
               GlobalCupertinoLocalizations.delegate,
             ],
+            builder: (context, child) {
+              return ConnectivityWrapper(
+             child: child ?? const SizedBox(),
+            );
+           },
           );
         },
       ),

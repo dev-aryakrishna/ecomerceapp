@@ -27,12 +27,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(AuthUnauthenticated());
   }
 
-  void _onCheckSessionRequested(
+  Future<void> _onCheckSessionRequested(
     CheckSessionRequested event,
     Emitter<AuthState> emit,
-  ) {
+  ) async {
     if (isLoggedInUseCase()) {
-      final user = getCurrentUserUseCase();
+      final user = await getCurrentUserUseCase();
       emit(AuthAuthenticated(
         email: user?.email,
         fullName: user?.fullName,

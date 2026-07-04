@@ -10,6 +10,11 @@ abstract class AuthRepository {
     required String password,
   });
 
+  Future<void> updateProfile({
+  required String fullName,
+  required String email,
+});
+
   Future<void> logout();
 
   bool get isLoggedIn;
