@@ -5,6 +5,9 @@ class CartItemEntity {
   final double price;
   final int quantity;
   final String productImage;
+  /// Pre-discount ("was") price, if the product had one when it was added
+  /// to the cart. Null when the product wasn't on sale.
+  final double? originalPrice;
 
 
   const CartItemEntity({
@@ -13,8 +16,21 @@ class CartItemEntity {
     required this.price,
     required this.quantity,
     required this.productImage,
+    this.originalPrice,
   });
 
   double get totalPrice => price * quantity;
+
+  /// Amount saved on this line item vs. its original price, or 0 if it
+  /// wasn't discounted.
+  double get savings =>
+      (originalPrice != null && originalPrice! > price)
+          ? (originalPrice! - price) * quantity
+          : 0;
+
+  double get discountPercentage =>
+      (originalPrice != null && originalPrice! > 0)
+          ? ((originalPrice! - price) / originalPrice! * 100)
+          : 0;
 
 }

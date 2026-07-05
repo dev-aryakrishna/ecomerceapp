@@ -2,6 +2,13 @@ import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 import 'package:ecomerceapp/core/constants/app_constants.dart';
 
+/// Single shared sqflite database for the whole app.
+///
+/// Both the cart and orders datasources must use this instead of opening
+/// their own separate Database instances — sqflite only runs [onCreate]
+/// once per (file, version), so if two different classes each try to
+/// open the same file independently, whichever one runs first "wins"
+/// and the other's tables never get created.
 class DatabaseHelper {
   static Database? _database;
 
@@ -18,16 +25,17 @@ class DatabaseHelper {
       version: AppConstants.dbVersion,
       onCreate: (db, version) async {
         await db.execute('''
-          CREATE TABLE IF NOT EXISTS cart(
-            product_id INTEGER PRIMARY KEY,
-            product_name TEXT,
+          CREATE TABLE IF NOT EXISTS ${AppConstants.cartTable}(
+            productId INTEGER PRIMARY KEY,
+            productName TEXT,
             price REAL,
-            product_image TEXT,
-            quantity INTEGER
+            productImage TEXT,
+            quantity INTEGER,
+            originalPrice REAL
           )
         ''');
         await db.execute('''
-          CREATE TABLE IF NOT EXISTS orders(
+          CREATE TABLE IF NOT EXISTS ${AppConstants.ordersTable}(
             order_id TEXT PRIMARY KEY,
             products TEXT,
             total_amount REAL,
@@ -35,6 +43,15 @@ class DatabaseHelper {
             order_status TEXT
           )
         ''');
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          // Adds the "was" price so the cart can show a strike-through
+          // price and a discount badge, matching the product listing.
+          await db.execute(
+            'ALTER TABLE ${AppConstants.cartTable} ADD COLUMN originalPrice REAL',
+          );
+        }
       },
     );
   }

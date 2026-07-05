@@ -1,124 +1,247 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:ecomerceapp/dependency_injection/injection.dart';
 import 'package:ecomerceapp/features/cart/presentation/bloc/cart_bloc.dart';
 import 'package:ecomerceapp/features/cart/presentation/bloc/cart_event.dart';
 import 'package:ecomerceapp/features/cart/presentation/bloc/cart_state.dart';
 import 'package:ecomerceapp/router/route_names.dart';
+import 'package:ecomerceapp/l10n/app_localizations.dart';
+import 'package:ecomerceapp/core/themes/app_colors.dart';
+import 'package:ecomerceapp/core/theme/app_spacing.dart';
+import 'package:ecomerceapp/core/theme/app_shadows.dart';
+import 'package:ecomerceapp/core/widgets/widgets.dart';
 
-class CartScreen extends StatelessWidget {
+/// BUG FIX: this screen used to wrap itself in its own
+/// `BlocProvider(create: (_) => sl<CartBloc>()...)`, creating a *second*,
+/// independent `CartBloc` instance every time the Cart tab was opened —
+/// separate from the app-wide one provided in `App` (which
+/// `ProductDetailScreen` and the Home header badge read from). Because two
+/// different bloc instances existed, quantity/remove changes made here
+/// never reached the instance the cart badge on Home listens to, so the
+/// badge count could go stale or read as zero.
+/// Fixed by reading the single app-level `CartBloc` (via `context.read`)
+/// and just dispatching a refresh on entry, so there is exactly one
+/// source of truth for cart state across the whole app.
+class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
 
   @override
+  State<CartScreen> createState() => _CartScreenState();
+}
+
+class _CartScreenState extends State<CartScreen> {
+  @override
+  void initState() {
+    super.initState();
+    context.read<CartBloc>().add(LoadCartRequested());
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => sl<CartBloc>()..add(LoadCartRequested()),
-      child: Scaffold(
-        appBar: AppBar(title: const Text('Cart')),
-        body: BlocBuilder<CartBloc, CartState>(
-          builder: (context, state) {
-            if (state is CartLoading) {
-              return const Center(child: CircularProgressIndicator());
-            } else if (state is CartEmpty) {
-              return const Center(child: Text('Your cart is empty'));
-            } else if (state is CartLoaded) {
-              return Column(
-                children: [
-                  Expanded(
-                    child: ListView.builder(
-                      itemCount: state.item.length,
-                      itemBuilder: (context, index) {
-                        final item = state.item[index];
-                        return ListTile(
-                          leading: Image.network(
-                            item.productImage,
-                            width: 50,
-                            height: 50,
-                            fit: BoxFit.cover,
-                          ),
-                          title: Text(item.productName),
-                          subtitle: Text('\$${item.price}'),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              IconButton(
-                                icon: const Icon(Icons.remove),
-                                onPressed: () {
-                                  if (item.quantity > 1) {
-                                    context.read<CartBloc>().add(
-                                          UpdateQuantityRequested(
-                                            item.productId,
-                                            item.quantity - 1,
-                                          ),
-                                        );
-                                  } else {
-                                    context.read<CartBloc>().add(
-                                          RemoveFromCartRequested(
-                                            item.productId,
-                                          ),
-                                        );
-                                  }
-                                },
-                              ),
-                              Text('${item.quantity}'),
-                              IconButton(
-                                icon: const Icon(Icons.add),
-                                onPressed: () {
-                                  context.read<CartBloc>().add(
-                                        UpdateQuantityRequested(
-                                          item.productId,
-                                          item.quantity + 1,
-                                        ),
-                                      );
-                                },
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
+    final l10n = AppLocalizations.of(context)!;
+    return Scaffold(
+      appBar: AppBarWidget(title: l10n.cart),
+      body: BlocBuilder<CartBloc, CartState>(
+        builder: (context, state) {
+          if (state is CartLoading || state is CartInitial) {
+            return ListView.separated(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              itemCount: 4,
+              separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.sm),
+              itemBuilder: (_, __) => ShimmerBox(
+                width: double.infinity,
+                height: 96,
+                radius: BorderRadius.circular(14),
+              ),
+            );
+          } else if (state is CartEmpty) {
+            return EmptyState(
+              icon: Icons.shopping_cart_outlined,
+              title: l10n.emptyCart,
+              actionLabel: l10n.store,
+              onActionTap: () => context.go(RouteNames.store),
+            );
+          } else if (state is CartLoaded) {
+            final itemCount = state.item.fold<int>(0, (sum, i) => sum + i.quantity);
+            final totalSavings = state.item.fold<double>(0, (sum, i) => sum + i.savings);
+            final totalOriginal = state.item.fold<double>(
+              0,
+              (sum, i) => sum + ((i.originalPrice ?? i.price) * i.quantity),
+            );
+
+            return Column(
+              children: [
+                Expanded(
+                  child: ListView.separated(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    itemCount: state.item.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.sm),
+                    itemBuilder: (context, index) {
+                      final item = state.item[index];
+                      return CartItemWidget(
+                        name: item.productName,
+                        imageUrl: item.productImage,
+                        price: item.price,
+                        quantity: item.quantity,
+                        originalPrice: item.originalPrice,
+                        onIncrement: () {
+                          context.read<CartBloc>().add(
+                                UpdateQuantityRequested(
+                                  item.productId,
+                                  item.quantity + 1,
+                                ),
+                              );
+                        },
+                        onDecrement: () {
+                          if (item.quantity > 1) {
+                            context.read<CartBloc>().add(
+                                  UpdateQuantityRequested(
+                                    item.productId,
+                                    item.quantity - 1,
+                                  ),
+                                );
+                          } else {
+                            context.read<CartBloc>().add(
+                                  RemoveFromCartRequested(item.productId),
+                                );
+                          }
+                        },
+                        onRemove: () {
+                          context
+                              .read<CartBloc>()
+                              .add(RemoveFromCartRequested(item.productId));
+                        },
+                      );
+                    },
                   ),
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text(
-                              'Total:',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            Text(
-                              '\$${state.totalPrice.toStringAsFixed(2)}',
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.purple,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        ElevatedButton(
-                          onPressed: () => context.go(RouteNames.checkout),
-                          child: const Text('Proceed to Checkout'),
-                        ),
-                      ],
+                ),
+                _OrderSummaryBar(
+                  itemCount: itemCount,
+                  originalTotal: totalOriginal,
+                  savings: totalSavings,
+                  total: state.totalPrice,
+                  onCheckout: () => context.push(RouteNames.checkout),
+                ),
+              ],
+            );
+          } else if (state is CartError) {
+            return ErrorStateWidget(
+              title: l10n.errorUnknown,
+              message: state.message,
+              retryLabel: l10n.retry,
+              onRetry: () => context.read<CartBloc>().add(LoadCartRequested()),
+            );
+          }
+          return const SizedBox();
+        },
+      ),
+    );
+  }
+}
+
+/// Itemized price breakdown + checkout button, styled like the price
+/// details sheet on the reference cart screen: price, discount, delivery,
+/// then a bold total, with a savings callout when applicable.
+class _OrderSummaryBar extends StatelessWidget {
+  final int itemCount;
+  final double originalTotal;
+  final double savings;
+  final double total;
+  final VoidCallback onCheckout;
+
+  const _OrderSummaryBar({
+    required this.itemCount,
+    required this.originalTotal,
+    required this.savings,
+    required this.total,
+    required this.onCheckout,
+  });
+
+  String _fmt(double v) => '\$${v.toStringAsFixed(2)}';
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Container(
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md + MediaQuery.of(context).padding.bottom,
+      ),
+      decoration: BoxDecoration(
+        color: context.colors.surface,
+        boxShadow: AppShadows.raised,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (savings > 0)
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColors.successLight,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.local_offer_rounded, size: 15, color: AppColors.success),
+                  const SizedBox(width: 6),
+                  Text(
+                    'You save ${_fmt(savings)} on this order!',
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.success,
                     ),
                   ),
                 ],
-              );
-            } else if (state is CartError) {
-              return Center(child: Text(state.message));
-            }
-            return const SizedBox();
-          },
-        ),
+              ),
+            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Price ($itemCount items)', style: TextStyle(color: context.colors.textSecondary)),
+              Text(_fmt(originalTotal)),
+            ],
+          ),
+          if (savings > 0) ...[
+            const SizedBox(height: 4),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('Discount', style: TextStyle(color: context.colors.textSecondary)),
+                Text('-${_fmt(savings)}', style: const TextStyle(color: AppColors.success)),
+              ],
+            ),
+          ],
+          const SizedBox(height: 4),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Delivery', style: TextStyle(color: context.colors.textSecondary)),
+              const Text('FREE', style: TextStyle(color: AppColors.success, fontWeight: FontWeight.w700)),
+            ],
+          ),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: AppSpacing.sm),
+            child: Divider(height: 1),
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('${l10n.total}:', style: Theme.of(context).textTheme.titleLarge),
+              PriceWidget(price: total, fontSize: 20, color: AppColors.primaryDark),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          PrimaryButton(
+            label: l10n.proceedToCheckout,
+            onPressed: onCheckout,
+          ),
+        ],
       ),
     );
   }

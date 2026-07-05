@@ -26,6 +26,7 @@ class CartRepositoryImpl implements CartRepository {
         productName: item.productName,
         quantity: item.quantity,
         productImage: item.productImage,
+        originalPrice: item.originalPrice,
       ),
     );
   }

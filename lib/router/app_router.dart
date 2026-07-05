@@ -53,7 +53,10 @@ final appRouter = GoRouter(
       builder: (context, state) => const CheckoutScreen(),
     ),
     ShellRoute(
-      builder: (context, state, child) => MainScreen(child: child),
+      builder: (context, state, child) => MainScreen(
+        currentLocation: state.matchedLocation,
+        child: child,
+      ),
       routes: [
         GoRoute(
           path: RouteNames.store,

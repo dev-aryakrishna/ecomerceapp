@@ -7,15 +7,17 @@ class CartItemModel extends CartItemEntity {
     required super.price,
     required super.quantity, 
     required super.productImage,
+    super.originalPrice,
   }) ;
 
   factory CartItemModel.fromJson(Map<String, dynamic> map) {
     return CartItemModel(
       productId: map['productId'] as int,
       productName: map['productName'] as String,
-      price: map['price'] as double,
+      price: (map['price'] as num).toDouble(),
       quantity: map['quantity'] as int,
       productImage: map['productImage'] as String,
+      originalPrice: (map['originalPrice'] as num?)?.toDouble(),
     );
   }
 
@@ -26,6 +28,7 @@ class CartItemModel extends CartItemEntity {
       'price': price,
       'quantity': quantity,
       'productImage' : productImage,
+      'originalPrice': originalPrice,
     };
   }
 }
